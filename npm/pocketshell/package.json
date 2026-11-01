@@ -19,7 +19,7 @@
     "homelab",
     "server-monitoring"
   ],
-  "license": "Apache-2.0",
+  "license": "SEE LICENSE IN LICENSE.md",
   "bin": {
     "pocketshell": "bin/pocketshell.js",
     "thumbdesk": "bin/pocketshell.js"

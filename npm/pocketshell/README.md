@@ -11,7 +11,7 @@ thumbdesk daemon start
 ```
 
 New installs can use the `thumbdesk` package instead (`npm i -g thumbdesk`);
-it installs the same binary and both commands. Already installed from this
+it installs the same agent and both commands. Already installed from this
 one? Keep it: there is no need to switch, and the two cannot be installed
 side by side (`EEXIST`).
 

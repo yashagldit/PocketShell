@@ -1,15 +1,10 @@
 name: Publish to npm
 
 # Publishes the five platform-specific binary packages (@pocketshell/<triple>)
-# and two wrappers over them to the npm registry, sourcing the binaries from a
-# GitHub Release produced by release-host-agent.yml:
-#
-#   thumbdesk    the CLI's name now; installs `thumbdesk` and `pocketshell`
-#   pocketshell  the old package, kept so existing `npm i -g pocketshell`
-#                installs keep updating; installs the same two commands
-#
-# The platform packages keep their @pocketshell names: both wrappers depend
-# on them, and a new scope would mean a new npm org for nothing a user sees.
+# and the `pocketshell` wrapper over them to the npm registry, sourcing the
+# binaries from a GitHub Release produced by release-host-agent.yml. It exists
+# so that `npm i -g pocketshell` installs keep updating; new installs use the
+# `thumbdesk` package, published from yashagldit/Thumbdesk.
 #
 # Deliberately split out of release-host-agent.yml so that an npm
 # registry outage or trusted-publisher misconfiguration cannot fail
@@ -26,7 +21,7 @@ name: Publish to npm
 # npmjs.com per package:
 #
 #   Package settings → Publishing access → Trusted publishers → Add
-#   (for `thumbdesk`, `pocketshell`, and each @pocketshell/<triple>)
+#   (for `pocketshell` and each @pocketshell/<triple>)
 #     Publisher:        GitHub Actions
 #     Organization:     yashagldit
 #     Repository:       PocketShell
@@ -204,7 +199,7 @@ jobs:
           # if any matrix value ever grows special characters. Platform
           # packages deliberately do NOT declare a `bin` entry — the
           # `thumbdesk` and `pocketshell` shims are owned by the wrapper
-          # packages, and a bin collision would break `npm i -g`. The binary
+          # package, and a bin collision would break `npm i -g`. The binary
           # keeps the name the release archive gives it (`pocketshell`); the
           # wrappers' shims look for either name.
           jq -n \
@@ -217,16 +212,19 @@ jobs:
             '{
               name: $name,
               version: $version,
-              description: "Prebuilt Thumbdesk host-agent binary. Installed automatically as an optional dependency of the `thumbdesk` and `pocketshell` packages.",
+              description: "Prebuilt Thumbdesk host-agent binary. Installed automatically as an optional dependency of the `pocketshell` package.",
               homepage: "https://thumbdesk.com",
               repository: { type: "git", url: "https://github.com/yashagldit/PocketShell" },
-              license: "Apache-2.0",
+              license: "SEE LICENSE IN LICENSE.md",
               os: [$os],
               cpu: [$cpu],
               files: [$payload]
             }
             + (if $libc == "" then {} else { libc: [$libc] } end)
             ' > "$out/package.json"
+
+          # npm ships a root LICENSE.md whatever `files` says.
+          cp "npm/pocketshell/LICENSE.md" "$out/LICENSE.md"
 
           echo "--- generated package.json ---"
           cat "$out/package.json"
@@ -260,11 +258,9 @@ jobs:
     name: publish / ${{ matrix.package }} (wrapper)
     needs: publish-platform
     strategy:
-      # Independent publishes, as above: a `thumbdesk` package whose trusted
-      # publisher is not set up yet must not hold back `pocketshell`.
       fail-fast: false
       matrix:
-        package: [thumbdesk, pocketshell]
+        package: [pocketshell]
     runs-on: ubuntu-latest
     env:
       TAG: ${{ inputs.tag }}
@@ -297,18 +293,6 @@ jobs:
           fi
           echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
 
-      - name: Copy root README into wrapper package
-        shell: bash
-        run: |
-          # The wrapper's npm page should show the project README, not a
-          # one-screen placeholder. The checked-in npm/<package>/README.md
-          # exists only so the package layout is valid when iterating
-          # locally — CI always overwrites it with the repo root README so
-          # the npm page stays in sync with GitHub.
-          cp README.md "npm/$PACKAGE/README.md"
-          echo "--- wrapper README first 5 lines ---"
-          head -5 "npm/$PACKAGE/README.md"
-
       - name: Stamp release version into wrapper package.json
         shell: bash
         run: |
@@ -317,7 +301,7 @@ jobs:
           # optionalDependency version (all stored as the placeholder
           # "0.0.0-placeholder" in the checked-in file). Pinning the
           # platform-package versions to the wrapper's exact version
-          # means `npm i thumbdesk@1.2.3` deterministically pulls
+          # means `npm i pocketshell@1.2.3` deterministically pulls
           # @pocketshell/<triple>@1.2.3 and nothing else.
           jq --arg v "$VERSION" '
             .version = $v

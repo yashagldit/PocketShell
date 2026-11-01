@@ -7,8 +7,8 @@
 //
 // This one file serves both commands this package installs: `thumbdesk`, the
 // CLI's name now, and `pocketshell`. The package itself keeps its name so
-// existing `npm i -g pocketshell` installs keep updating; the `thumbdesk`
-// npm package installs the same platform packages.
+// existing `npm i -g pocketshell` installs keep updating; new installs use the
+// `thumbdesk` npm package.
 //
 // Runtime libc detection (musl vs glibc on Linux) mirrors npm's own
 // optional-dep filtering, so the package chosen here always matches what
